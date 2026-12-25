@@ -12,7 +12,8 @@ permissions:
 jobs:
   regression:
     name: Regression tests in near-sandbox
-    runs-on: ubuntu-latest
+    # Pinned to a release that the Playwright version in use supports
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
