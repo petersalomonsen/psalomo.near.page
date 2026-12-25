@@ -178,7 +178,7 @@ async function enableScrollText() {
     const owners = [];
     let tokenId = 1;
     while (true) {
-        const tokenData = await fetch('https://rpc.mainnet.near.org', {
+        const tokenData = await fetch('https://rpc.mainnet.fastnear.com', {
             method: 'POST',
             headers: {
                 'content-type': 'application/json'

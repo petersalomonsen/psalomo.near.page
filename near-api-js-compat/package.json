@@ -1,0 +1,25 @@
+{
+  "name": "near-api-js-compat",
+  "version": "0.1.0",
+  "description": "Drop-in replacement for legacy (0.36 - 0.45) near-api-js browser bundles, with wallet login through NEAR Connect",
+  "license": "(MIT AND Apache-2.0)",
+  "main": "dist/near-api-js.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "snapshot": "node scripts/snapshot.mjs",
+    "pages": "node scripts/prepare-pages.mjs",
+    "test": "playwright test",
+    "preview": "node scripts/preview.mjs"
+  },
+  "devDependencies": {
+    "@hot-labs/near-connect": "0.12.0",
+    "@playwright/test": "1.57.0",
+    "buffer": "6.0.3",
+    "esbuild": "0.25.12",
+    "near-api-js": "0.45.1",
+    "near-sandbox": "0.3.6"
+  }
+}
