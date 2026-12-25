@@ -24,7 +24,10 @@ Development
 Updating the on-chain pages
 ---------------------------
 
-Eight pages refer to the old library, and `/shaderdemo1` calls the deprecated `rpc.mainnet.near.org` directly. The
+The pages were updated on 2026-12-25 this way. A new npm release within the version range updates the library in all the
+apps, so this is only needed again for changing the URL.
+
+Eight pages referred to the old library, and `/shaderdemo1` called the deprecated `rpc.mainnet.near.org` directly. The
 transactions are signed by `psalomo.near`, since `upload_web_content` only accepts calls from the contract account.
 
 1. Try the pages with real wallets using `npm run preview`.
@@ -35,15 +38,14 @@ transactions are signed by `psalomo.near`, since `upload_web_content` only accep
    | --- | --- |
    | `1-first-page.sh` | One `upload_web_content` for `/musicspacetrail.html` |
    | `2-remaining-pages.sh` | One transaction with eight: `/`, `/play`, `/shaderdemo1`, `/transfercredits.html`, `/nftparts1/index.html`, `/nftmusic/1/index.html`, `/nftmusic/2/index.html`, `/nftmusic/3/index.html` |
-   | `rollback.sh` | Restores all eight pages |
+   | `rollback.sh` | Restores all the pages |
 
    The scripts use [near-cli-rs](https://github.com/near/near-cli-rs), which asks how to sign before sending. Keep a
    copy of `pages-out/`, since the rollback can't be generated again after the pages have been updated.
 4. Run the first script. Sign in, buy a credit and sign out on the live page.
 5. Run the second script, and check the other pages.
-6. Replace the URL in the HTML sources in `contracts/assemblyscript/public_html` too, so that later uploads keep it.
+6. Make the same change in the sources in `contracts/assemblyscript/public_html`, so that later uploads keep it.
 
 When signing with a Ledger, use an up to date NEAR app and enable blind signing in its settings, since the pages are too
 large to be shown on the device. Each page in the second transaction is approved separately. Disable it again afterwards.
 
-After that, a new npm release within the version range is enough to update the library in all the apps.

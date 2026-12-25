@@ -6,6 +6,8 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 export const OLD_URL = 'https://cdn.jsdelivr.net/gh/nearprotocol/near-api-js/dist/near-api-js.js';
+// The original library, or a version of the replacement that a page has been updated to already
+export const LIBRARY_REFERENCE = /https:\/\/cdn\.jsdelivr\.net\/(?:gh\/nearprotocol\/near-api-js|npm\/near-api-js-compat@[^/"']+)\/dist\/near-api-js(?:\.min)?\.js/;
 // The library replaces this deprecated endpoint, but /shaderdemo1 calls it without using the library
 export const OLD_RPC_FETCH = 'fetch("https://rpc.mainnet.near.org"';
 export const NEW_RPC_FETCH = 'fetch("https://rpc.mainnet.fastnear.com"';
@@ -18,8 +20,9 @@ export function preparePages(snapshot, libraryUrl) {
         const original = Buffer.from(base64, 'base64');
         // latin1 maps every byte to one character, so that all other bytes are left untouched
         const content = original.toString('latin1');
-        const usesLibrary = content.includes(OLD_URL);
-        const [from, to] = usesLibrary ? [OLD_URL, libraryUrl] : [OLD_RPC_FETCH, NEW_RPC_FETCH];
+        const [reference] = content.match(LIBRARY_REFERENCE) || [];
+        const usesLibrary = Boolean(reference);
+        const [from, to] = usesLibrary ? [reference, libraryUrl] : [OLD_RPC_FETCH, NEW_RPC_FETCH];
         const parts = content.split(from);
         if (parts.length === 1) return [];
         if (parts.length !== 2) throw new Error(`Expected one reference to replace in ${path}`);
