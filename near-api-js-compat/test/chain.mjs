@@ -4,6 +4,7 @@ import { DEFAULT_PRIVATE_KEY, DEFAULT_PUBLIC_KEY } from 'near-sandbox';
 import { rpc, view } from '../scripts/chain.mjs';
 
 export const LIBRARY_URL = 'https://cdn.jsdelivr.net/npm/near-api-js-compat@0/dist/near-api-js.js';
+export const TRADED_TOKEN_PRICE = `200${'0'.repeat(24)}`;
 export const snapshot = () => JSON.parse(readFileSync('.onchain/snapshot.json', 'utf8'));
 export const sandboxUrl = () => process.env.SANDBOX_RPC;
 export const viewContract = (method, args) => view(sandboxUrl(), 'psalomo.near', method, args);

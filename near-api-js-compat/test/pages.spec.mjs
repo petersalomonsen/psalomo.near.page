@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from './fixtures.mjs';
 import { LIBRARY_URL, sandboxUrl, snapshot, viewContract } from './chain.mjs';
 import { ContractError, viewPage } from '../scripts/chain.mjs';
-import { OLD_URL, OLD_RPC_FETCH, FIRST_PAGE, nearCommand, preparePages } from '../scripts/prepare-pages.mjs';
+import { OLD_URL, OLD_RPC_FETCH, NEW_RPC_FETCH, LIBRARY_REFERENCE, FIRST_PAGE, nearCommand, preparePages } from '../scripts/prepare-pages.mjs';
 
 const onchain = snapshot();
 const pages = preparePages(onchain, LIBRARY_URL);
@@ -25,14 +25,19 @@ test('the sandbox contract holds the same tokens as mainnet', async () => {
 });
 
 test('the update transactions only change the library reference or RPC endpoint', async () => {
-    expect(JSON.parse(process.env.UPLOADS).map((upload) => upload.pages.length)).toEqual([1, 8]);
+    expect(pages.filter(({ usesLibrary }) => usesLibrary).map(({ path }) => path).sort()).toEqual([
+        '/', '/musicspacetrail.html', '/nftmusic/1/index.html', '/nftmusic/2/index.html', '/nftmusic/3/index.html',
+        '/nftparts1/index.html', '/play', '/transfercredits.html'
+    ]);
+    // Which of the replaced values a page had depends on whether the page on mainnet has been updated already
+    const normalized = (content) => content.toString('latin1').replace(LIBRARY_REFERENCE, OLD_URL).replace(NEW_RPC_FETCH, OLD_RPC_FETCH);
     for (const [path, base64] of Object.entries(onchain.web)) {
         const before = Buffer.from(base64, 'base64');
         const { body } = await viewPage(sandboxUrl(), onchain.contract, path);
         const page = pages.find((page) => page.path === path);
         if (page) {
-            expect(body.includes(page.from)).toBe(false);
-            expect(body.toString('latin1').replace(page.to, page.from)).toBe(before.toString('latin1'));
+            expect(body.includes(page.to)).toBe(true);
+            expect(normalized(body)).toBe(normalized(before));
         } else {
             expect(body.equals(before)).toBe(true);
         }

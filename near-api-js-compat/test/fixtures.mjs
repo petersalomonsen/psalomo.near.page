@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import nearApi from 'near-api-js/lib/browser-index.js';
+import { LIBRARY_REFERENCE, OLD_URL } from '../scripts/prepare-pages.mjs';
 import { viewPage } from '../scripts/chain.mjs';
 import { LIBRARY_URL, connectAccount, patchAccounts, sandboxUrl, snapshot } from './chain.mjs';
 
@@ -128,7 +129,9 @@ export const test = base.extend({
         await page.route(`${SITE}/**`, async (route) => {
             const { pathname } = new URL(route.request().url());
             const { contentType, body } = await viewPage(sandboxUrl(), 'psalomo.near', pathname);
-            await route.fulfill({ contentType, body: app.servePublished ? body : Buffer.from(original[pathname], 'base64') });
+            const withOriginalLibrary = () => Buffer.from(Buffer.from(original[pathname], 'base64').toString('latin1')
+                .replace(LIBRARY_REFERENCE, OLD_URL), 'latin1');
+            await route.fulfill({ contentType, body: app.servePublished ? body : withOriginalLibrary() });
         });
         await page.route(LIBRARY_URL, (route) => route.fulfill({ path: 'dist/near-api-js.js', contentType: 'application/javascript' }));
         await page.route(/^https:\/\/rpc\.mainnet\.(fastnear\.com|near\.org)/, async (route) => {
