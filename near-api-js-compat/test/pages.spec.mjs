@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from './fixtures.mjs';
 import { LIBRARY_URL, sandboxUrl, snapshot, viewContract } from './chain.mjs';
 import { ContractError, viewPage } from '../scripts/chain.mjs';
-import { OLD_URL, FIRST_PAGE, nearCommand, preparePages } from '../scripts/prepare-pages.mjs';
+import { OLD_URL, OLD_RPC_FETCH, FIRST_PAGE, nearCommand, preparePages } from '../scripts/prepare-pages.mjs';
 
 const onchain = snapshot();
 const pages = preparePages(onchain, LIBRARY_URL);
@@ -24,18 +24,29 @@ test('the sandbox contract holds the same tokens as mainnet', async () => {
     }
 });
 
-test('the update transactions only change the library reference', async () => {
-    expect(JSON.parse(process.env.UPLOADS).map((upload) => upload.pages.length)).toEqual([1, 7]);
+test('the update transactions only change the library reference or RPC endpoint', async () => {
+    expect(JSON.parse(process.env.UPLOADS).map((upload) => upload.pages.length)).toEqual([1, 8]);
     for (const [path, base64] of Object.entries(onchain.web)) {
         const before = Buffer.from(base64, 'base64');
         const { body } = await viewPage(sandboxUrl(), onchain.contract, path);
-        if (pages.some((page) => page.path === path)) {
-            expect(body.includes(OLD_URL)).toBe(false);
-            expect(body.toString('latin1').replace(LIBRARY_URL, OLD_URL)).toBe(before.toString('latin1'));
+        const page = pages.find((page) => page.path === path);
+        if (page) {
+            expect(body.includes(page.from)).toBe(false);
+            expect(body.toString('latin1').replace(page.to, page.from)).toBe(before.toString('latin1'));
         } else {
             expect(body.equals(before)).toBe(true);
         }
+        expect(body.includes(OLD_URL)).toBe(false);
+        expect(body.includes(OLD_RPC_FETCH)).toBe(false);
     }
+});
+
+test('/shaderdemo1 lists the token owners using FastNEAR', async ({ app, page }) => {
+    await app.open('/shaderdemo1');
+    await page.evaluate(() => { window.play(); });
+    const { owner } = onchain.tokens.find(({ id }) => id === '2');
+    await expect(page.locator('#scrolltext')).toContainText(`#2 ${owner}`);
+    expect([...app.rpcHosts]).toEqual(['rpc.mainnet.fastnear.com']);
 });
 
 test('the update transactions stay within the gas limit', () => {
@@ -46,7 +57,7 @@ test('the update transactions stay within the gas limit', () => {
     expect(pages.map(({ path }) => path)).toContain(FIRST_PAGE);
 });
 
-for (const { path } of pages) {
+for (const { path } of pages.filter(({ usesLibrary }) => usesLibrary)) {
     test(`${path} loads as it did with the original library`, async ({ app, page, context }) => {
         const load = async () => {
             app.errors.length = 0;

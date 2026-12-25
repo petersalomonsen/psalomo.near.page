@@ -24,8 +24,8 @@ Development
 Updating the on-chain pages
 ---------------------------
 
-Eight pages refer to the old library. The transactions are signed by `psalomo.near`, since `upload_web_content` only
-accepts calls from the contract account.
+Eight pages refer to the old library, and `/shaderdemo1` calls the deprecated `rpc.mainnet.near.org` directly. The
+transactions are signed by `psalomo.near`, since `upload_web_content` only accepts calls from the contract account.
 
 1. Try the pages with real wallets using `npm run preview`.
 2. Publish to npm, and check that the jsDelivr URL works. Use a URL with a version range, such as `@0` or `@1`.
@@ -34,7 +34,7 @@ accepts calls from the contract account.
    | Script | Transaction |
    | --- | --- |
    | `1-first-page.sh` | One `upload_web_content` for `/musicspacetrail.html` |
-   | `2-remaining-pages.sh` | One transaction with seven: `/`, `/play`, `/transfercredits.html`, `/nftparts1/index.html`, `/nftmusic/1/index.html`, `/nftmusic/2/index.html`, `/nftmusic/3/index.html` |
+   | `2-remaining-pages.sh` | One transaction with eight: `/`, `/play`, `/shaderdemo1`, `/transfercredits.html`, `/nftparts1/index.html`, `/nftmusic/1/index.html`, `/nftmusic/2/index.html`, `/nftmusic/3/index.html` |
    | `rollback.sh` | Restores all eight pages |
 
    The scripts use [near-cli-rs](https://github.com/near/near-cli-rs), which asks how to sign before sending. Keep a
