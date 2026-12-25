@@ -1,0 +1,44 @@
+name: near-api-js-compat
+on:
+  push:
+    branches: [ master ]
+    paths: [ 'near-api-js-compat/**', '.github/workflows/near-api-js-compat.yml' ]
+  pull_request:
+    branches: [ master ]
+    paths: [ 'near-api-js-compat/**', '.github/workflows/near-api-js-compat.yml' ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    name: Regression tests in near-sandbox
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: near-api-js-compat
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: near-api-js-compat/package-lock.json
+      - run: npm ci
+      - name: Cache the sandbox binary
+        uses: actions/cache@v4
+        with:
+          path: near-api-js-compat/node_modules/near-sandbox/bin
+          key: near-sandbox-${{ runner.os }}-${{ hashFiles('near-api-js-compat/package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Download the contract, pages and tokens from mainnet
+        run: npm run snapshot
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            near-api-js-compat/playwright-report
+            near-api-js-compat/test-results

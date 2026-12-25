@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.onchain/
+pages-out/
+test-results/
+playwright-report/
+!package-lock.json
