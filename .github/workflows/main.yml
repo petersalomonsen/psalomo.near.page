@@ -33,14 +33,18 @@ jobs:
           yarn install
           yarn build:as
           yarn simulator
-  testnet:
-    name: Testnet
+  sandbox:
+    name: Contract tests in near-sandbox
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-      - name: Run on testnet
+      - run: yarn install
+      - name: Cache the sandbox binary
+        uses: actions/cache@v4
+        with:
+          path: node_modules/near-sandbox/bin
+          key: near-sandbox-contract-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+      - name: Run in near-sandbox
         run: |
-          yarn install
           yarn build:as
-          yarn deploy:dev
-          yarn test:dev
+          yarn test:sandbox

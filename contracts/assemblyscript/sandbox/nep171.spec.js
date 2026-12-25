@@ -1,36 +1,21 @@
 const nearAPI = require("near-api-js");
-const os = require('os');
-const fs = require('fs');
 const BN = require('bn.js');
 const assert = require("assert");
 
-const keyStore1 = new nearAPI.keyStores.UnencryptedFileSystemKeyStore(
-  `${os.homedir()}/.near-credentials/`
-);
-const keyStore2 = new nearAPI.keyStores.InMemoryKeyStore();
-const keyStore = new nearAPI.keyStores.MergeKeyStore([keyStore1, keyStore2]);
-const contractName = fs.readFileSync('neardev/dev-account').toString();
+const { connectSandbox, contractName, networkId } = require('./connection');
 
 describe('NEP-171', () => {
   it('should mint, view and transfer token using NEP-171', async () => {
+    const { near, keyStore } = await connectSandbox();
     const account1kp = nearAPI.utils.KeyPairEd25519.fromRandom();
     const account2kp = nearAPI.utils.KeyPairEd25519.fromRandom();
     const signer1AccountId = Buffer.from(account1kp.publicKey.data).toString('hex');
     const signer2AccountId = Buffer.from(account2kp.publicKey.data).toString('hex');
 
-    keyStore2.setKey('testnet', signer1AccountId, account1kp);
-    keyStore2.setKey('testnet', signer2AccountId, account2kp);
+    await keyStore.setKey(networkId, signer1AccountId, account1kp);
+    await keyStore.setKey(networkId, signer2AccountId, account2kp);
 
     console.log(contractName, signer1AccountId, signer2AccountId);
-
-    // Initializing connection to the NEAR node.
-    const near = await nearAPI.connect({
-      deps: {
-        keyStore
-      },
-      nodeUrl: "https://rpc.testnet.near.org",
-      networkId: "testnet"
-    });
 
     const devAccount = await near.account(contractName);
     await devAccount.sendMoney(signer1AccountId, new BN('100000000000000000000000', 10));

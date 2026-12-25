@@ -1,36 +1,21 @@
 const nearAPI = require("near-api-js");
-const os = require('os');
-const fs = require('fs');
 const crypto = require('crypto');
 const BN = require('bn.js');
 
-const keyStore1 = new nearAPI.keyStores.UnencryptedFileSystemKeyStore(
-  `${os.homedir()}/.near-credentials/`
-);
-const keyStore2 = new nearAPI.keyStores.InMemoryKeyStore();
-const keyStore = new nearAPI.keyStores.MergeKeyStore([keyStore1, keyStore2]);
-const contractName = fs.readFileSync('neardev/dev-account').toString();
+const { connectSandbox, contractName, networkId } = require('./connection');
 
 describe('pay for listening', () => {
   it('should mint a token and get paid for listening', async () => {
+    const { near, keyStore } = await connectSandbox();
     const account1kp = nearAPI.utils.KeyPairEd25519.fromRandom();
     const account2kp = nearAPI.utils.KeyPairEd25519.fromRandom();
     const signer1AccountId = Buffer.from(account1kp.publicKey.data).toString('hex');
     const signer2AccountId = Buffer.from(account2kp.publicKey.data).toString('hex');
 
-    keyStore2.setKey('testnet', signer1AccountId, account1kp);
-    keyStore2.setKey('testnet', signer2AccountId, account2kp);
+    await keyStore.setKey(networkId, signer1AccountId, account1kp);
+    await keyStore.setKey(networkId, signer2AccountId, account2kp);
 
     console.log(contractName, signer1AccountId, signer2AccountId);
-
-    // Initializing connection to the NEAR node.
-    const near = await nearAPI.connect({
-      deps: {
-        keyStore
-      },
-      nodeUrl: "https://rpc.testnet.near.org",
-      networkId: "testnet"
-    });
 
     const devAccount = await near.account(contractName);
     await devAccount.sendMoney(signer1AccountId, new BN('100000000000000000000000', 10));
@@ -69,6 +54,7 @@ describe('pay for listening', () => {
     expect(await account1.viewFunction(contractName, 'view_listening_credit', { account: account1.accountId })).toBe(1);
   });
   it('should mint a token and a remix and give credits to both initial owner and remix owner', async () => {
+    const { near, keyStore } = await connectSandbox();
     const account1kp = nearAPI.utils.KeyPairEd25519.fromRandom();
     const account2kp = nearAPI.utils.KeyPairEd25519.fromRandom();
     const account3kp = nearAPI.utils.KeyPairEd25519.fromRandom();
@@ -76,20 +62,11 @@ describe('pay for listening', () => {
     const signer2AccountId = Buffer.from(account2kp.publicKey.data).toString('hex');
     const signer3AccountId = Buffer.from(account3kp.publicKey.data).toString('hex');
 
-    keyStore2.setKey('testnet', signer1AccountId, account1kp);
-    keyStore2.setKey('testnet', signer2AccountId, account2kp);
-    keyStore2.setKey('testnet', signer3AccountId, account3kp);
+    await keyStore.setKey(networkId, signer1AccountId, account1kp);
+    await keyStore.setKey(networkId, signer2AccountId, account2kp);
+    await keyStore.setKey(networkId, signer3AccountId, account3kp);
 
     console.log(contractName, signer1AccountId, signer2AccountId, signer3AccountId);
-
-    // Initializing connection to the NEAR node.
-    const near = await nearAPI.connect({
-      deps: {
-        keyStore
-      },
-      nodeUrl: "https://rpc.testnet.near.org",
-      networkId: "testnet"
-    });
 
     const devAccount = await near.account(contractName);
     await devAccount.sendMoney(signer1AccountId, new BN('100000000000000000000000', 10));
@@ -145,37 +122,30 @@ describe('pay for listening', () => {
     expect(await account3.viewFunction(contractName, 'view_listening_credit', { account: account3.accountId })).toBe(1);
   });
   it('should transfer credits to implicit account and spend', async () => {
+    const { near, keyStore } = await connectSandbox();
     const account1kp = nearAPI.utils.KeyPairEd25519.fromRandom();
     const signer1AccountId = Buffer.from(account1kp.publicKey.data).toString('hex');
 
     const guestKeyPair = nearAPI.utils.KeyPairEd25519.fromRandom();
     const guestAccountId = Buffer.from(guestKeyPair.publicKey.data).toString('hex');
     
-    keyStore2.setKey('testnet', signer1AccountId, account1kp);
-    keyStore2.setKey('testnet', guestAccountId, guestKeyPair);
+    await keyStore.setKey(networkId, signer1AccountId, account1kp);
+    await keyStore.setKey(networkId, guestAccountId, guestKeyPair);
 
     console.log(contractName, signer1AccountId, guestAccountId);
 
-    // Initializing connection to the NEAR node.
-    const near = await nearAPI.connect({
-      deps: {
-        keyStore
-      },
-      nodeUrl: "https://rpc.testnet.near.org",
-      networkId: "testnet"
-    });
-
     const devAccount = await near.account(contractName);
     await devAccount.sendMoney(signer1AccountId, new BN('100000000000000000000000', 10));
-    await devAccount.sendMoney(guestAccountId, new BN('10000000000000000000000', 10));
+    // A call with the default gas reserves 0.03 NEAR, both from the balance and from the allowance of the key
+    await devAccount.sendMoney(guestAccountId, new BN('100000000000000000000000', 10));
 
     const account1 = await near.account(signer1AccountId);  
     const guestAccount = await near.account(guestAccountId);
     const guestFunctionAccessKeyPair = nearAPI.utils.KeyPairEd25519.fromRandom();
-    await guestAccount.addKey(guestFunctionAccessKeyPair.publicKey, contractName, ['request_listening'], '10000000000000000000000');
+    await guestAccount.addKey(guestFunctionAccessKeyPair.publicKey, contractName, ['request_listening'], '50000000000000000000000');
     await guestAccount.deleteKey(guestKeyPair.publicKey);
 
-    keyStore2.setKey('testnet', guestAccountId, guestFunctionAccessKeyPair);
+    await keyStore.setKey(networkId, guestAccountId, guestFunctionAccessKeyPair);
 
     await account1.functionCall(contractName, 'buy_listening_credit', {}, null, '10000000000000000000000');
 
