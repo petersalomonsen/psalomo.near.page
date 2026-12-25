@@ -44,7 +44,7 @@ transactions are signed by `psalomo.near`, since `upload_web_content` only accep
    copy of `pages-out/`, since the rollback can't be generated again after the pages have been updated.
 4. Run the first script. Sign in, buy a credit and sign out on the live page.
 5. Run the second script, and check the other pages.
-6. Replace the URL in the HTML sources in `contracts/assemblyscript/public_html` too, so that later uploads keep it.
+6. Make the same change in the sources in `contracts/assemblyscript/public_html`, so that later uploads keep it.
 
 When signing with a Ledger, use an up to date NEAR app and enable blind signing in its settings, since the pages are too
 large to be shown on the device. Each page in the second transaction is approved separately. Disable it again afterwards.
