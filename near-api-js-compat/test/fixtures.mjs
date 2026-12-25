@@ -119,6 +119,11 @@ export const test = base.extend({
             await dialog.accept(dialog.type() === 'prompt' ? app.promptAnswer : undefined);
         });
 
+        // The WebGL animations would otherwise keep CI runners without a GPU too busy to run the tests
+        await page.addInitScript(() => {
+            window.requestAnimationFrame = (callback) => setTimeout(() => callback(performance.now()), 500);
+        });
+
         const original = snapshot().web;
         await page.route(`${SITE}/**`, async (route) => {
             const { pathname } = new URL(route.request().url());
